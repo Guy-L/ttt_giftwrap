@@ -76,6 +76,7 @@ GiftSound = {
     Pulsing    = {snd="weapons/physcannon/energy_bounce1.wav",            desc="like it's pulsing"},
     Muffled    = {snd={"foley/alyx_sit_on_couch.wav","npc/zombie/foot_slide2.wav"}, desc="muffled"},
     Train      = {snd="giftwrap/choochoo.mp3",                            desc="like it's chugging along"},
+    Funky      = {snd="giftwrap/funky.mp3",                               desc="funky"}, -- cirno only
     None       = nil -- should maybe see more use
 }
 
@@ -627,9 +628,9 @@ table.Merge(giftDataCatalog, { -- PhysProps
         category = GiftCategory.PhysProp, identifier = "models/goobers/cirno/cirno.mdl",
         can_be_random_gift = true,
         factor_rarity = 0.9, factor_quality = 9,
-        attrib_sound = GiftSound.None,   attrib_size = GiftSize.Large,
+        attrib_sound = GiftSound.Funky,  attrib_size = GiftSize.Large,
         attrib_smell = GiftSmell.Cotton, attrib_feel = GiftFeel.Cold,
-        adjustments = { set_mass = 40 },
+        adjustments = { set_mass = 40, cirno_day_mult = true },
     },
     citizen_radio = GiftData.New {
         name     = "Citizen Radio",       desc       = "a ham radio",
@@ -1053,7 +1054,7 @@ table.Merge(giftDataCatalog, { -- PhysProps
         attrib_smell = GiftSmell.Rusty,    attrib_feel = GiftFeel.Hollow,
     },
     ladder = GiftData.New {
-        name     = "Aliminium Ladder",    desc       = "a ladder",
+        name     = "Aluminium Ladder",    desc       = "a ladder",
         category = GiftCategory.PhysProp, identifier = "models/props/cs_assault/ladderaluminium128.mdl",
         can_be_random_gift = false,
         attrib_sound = GiftSound.Hollow,   attrib_size = GiftSize.Max,
@@ -4916,6 +4917,27 @@ function GiftData:Spawn(giftee, giftObj)
     return false
 end
 
+function GiftData:GetSafeSpawnPos(ply, giftEnt)
+    local tr = utils.GetEyeTrace(ply)
+    dbg.Log("GiftWrap DropContent hit:", tr.HitEnt, tr.HitPos)
+
+    local hitPos = tr.HitPos
+    if ply:EyePos():Distance(hitPos) > 80 then --clamp
+        local scaleFactor = (self:GetSize(giftObj)-3 or 0) * 12
+        hitPos = ply:EyePos() + ply:GetAimVector() * (80 + scaleFactor)
+    end
+
+    local extent = 20 -- safe default
+    if giftEnt and self.category ~= GiftCategory.Ragdoll then
+        -- Maximum extent along the hit normal (how far it sticks out in that direction)
+        local mins, maxs = giftEnt:OBBMins(), giftEnt:OBBMaxs()
+        extent = math.max(mins:Dot(tr.HitNormal * -1),
+                        maxs:Dot(tr.HitNormal * -1))
+    end
+
+    return hitPos + tr.HitNormal * extent
+end
+
 
 -- cf. formulas sheet (link in GitHub readme)
 function CalcQualityFactors(dayOfYear, score)
@@ -5032,6 +5054,13 @@ function GetRandomGiftData(giftee, scoreBonus)
         return DEBUG_TEST_GIFT, giftDataCatalog[DEBUG_TEST_GIFT]:Furnish(giftee)
     end
 
+    local adjTime = os.time(os.date("!*t")) + (TIMEZONE_OFFSET_HOURS:GetFloat() * 3600)
+    local t = os.date("!*t", adjTime)
+
+    if t.month == 9 and t.day == 9 and math.random() <= 0.8 then
+        return "cirno_fumo", giftDataCatalog.cirno_fumo
+    end
+
     local score = 0
     if IsPlayer(giftee) then
         score = giftee:Frags()
@@ -5042,7 +5071,7 @@ function GetRandomGiftData(giftee, scoreBonus)
         score = score + scoreBonus
     end
 
-    local dayOfYear = isBoosted and XMAS_DAY or tonumber(os.date("%j"))
+    local dayOfYear = isBoosted and XMAS_DAY or tonumber(os.date("%j", adjTime))
     local xmasFactor, scoreFactor = CalcQualityFactors(dayOfYear, score)
 
     local totalWeight = 0

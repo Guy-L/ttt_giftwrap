@@ -1488,6 +1488,40 @@ utils.adjustments = {
             end
         end,
     },
+
+    cirno_day_mult = {
+        desc = "Chance to multiply Cirno Fumos on Cirno Day.",
+        on_spawn = function(_s, ply, _, giftObj)
+            local adjTime = os.time(os.date("!*t")) + (TIMEZONE_OFFSET_HOURS:GetFloat() * 3600)
+            local t = os.date("!*t", adjTime)
+
+            if t.month == 9 and t.day == 9 and math.random() <= 0.8 then
+                local fumoData = GetGiftCatalog().cirno_fumo
+                local newFumo = fumoData:Spawn(ply, giftObj)
+                local pos = fumoData:GetSafeSpawnPos(ply, giftObj) + VectorRand(-20, 20)
+                utils.ExitStasis(newFumo, pos, false)
+
+                timer.Simple(0.2, function()
+                    local phys = newFumo:GetPhysicsObject()
+
+                    if phys:IsValid() then
+                        phys:EnableMotion(true)
+                        phys:Wake()
+                        phys:SetVelocity(utils.GetRandomUpwardsVel(20))
+                    end
+                end)
+            end
+        end,
+
+       gift_desc = function()
+           local adjTime = os.time(os.date("!*t")) + (TIMEZONE_OFFSET_HOURS:GetFloat() * 3600)
+           local t = os.date("!*t", adjTime)
+
+           if t.month == 9 and t.day == 9 then
+               return "Cirno! Happy Cirno Day"
+           end
+       end,
+    }
 }
 
 function utils.ApplyAdjustments(event, ent, ply, adjs, giftObj)

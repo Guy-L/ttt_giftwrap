@@ -26,7 +26,7 @@ TP_GIFT_MSG                  = "TTT_GiftWrapSV_TeleportGift"
 WRAP_CONSTRAINT_QUERY_MSG    = "TTT_GiftWrapCL_WrapConstraintQueryMsg"
 WRAP_CONSTRAINT_REPLY_MSG    = "TTT_GiftWrapSV_WrapConstraintResponseMsg"
 
-local TIMEZONE_OFFSET_HOURS       = utils.Cvar("ttt2_giftwrap_timezone_offset", "0", -24, 24, "Adjusts the timezone used for determining whether it's Christmas (offset in hours).")
+TIMEZONE_OFFSET_HOURS             = utils.Cvar("ttt2_giftwrap_timezone_offset", "0", -24, 24, "Adjusts the timezone used for determining whether it's Christmas (offset in hours).")
 local SECOND_GIFT_CHANCE          = utils.Cvar("ttt2_giftwrap_second_gift_chance", "0.5", 0, 1, "Chance for a second random gift spawn per Snuffle gift replaced.")
 local THIRD_GIFT_CHANCE           = utils.Cvar("ttt2_giftwrap_third_gift_chance",  "0.4", 0, 1, "Chance for a third random gift spawn if a second one spawned.")
 local SECOND_GIFT_CHANCE_XMAS     = utils.Cvar("ttt2_giftwrap_second_gift_chance_xmas", "0.9", 0, 1, "Chance for a second random gift spawn per Snuffle gift replaced, on Christmas specifically.")
@@ -947,25 +947,8 @@ if SERVER then
         end
 
         if IsValid(giftEnt) then
-            if not spawnPos then -- raycast to spawn in front of giftee
-                local tr = utils.GetEyeTrace(gifteePly)
-                dbg.Log("GiftWrap DropContent hit:", tr.HitEnt, tr.HitPos)
-
-                local hitPos = tr.HitPos
-                if gifteePly:EyePos():Distance(hitPos) > 80 then --clamp
-                    local scaleFactor = (giftData:GetSize(giftObj)-3 or 0) * 12
-                    hitPos = gifteePly:EyePos() + gifteePly:GetAimVector() * (80 + scaleFactor)
-                end
-
-                local extent = 20 -- safe default
-                if giftData.category ~= GiftCategory.Ragdoll then
-                    -- Maximum extent along the hit normal (how far it sticks out in that direction)
-                    local mins, maxs = giftEnt:OBBMins(), giftEnt:OBBMaxs()
-                    extent = math.max(mins:Dot(tr.HitNormal * -1),
-                                      maxs:Dot(tr.HitNormal * -1))
-                end
-
-                spawnPos = hitPos + tr.HitNormal * extent
+            if not spawnPos then -- raycast to spawn in fronts of giftee
+                spawnPos = giftData:GetSafeSpawnPos(gifteePly, giftEnt)
             end
 
             -- Plop back into world
