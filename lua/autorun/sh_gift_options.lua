@@ -19,6 +19,8 @@ local HOOK_ORDER_EQUIPMENT     = "TTT_GiftWrapSV_OrderedEquipment"
 local HOOK_INIT_FIXES          = "TTT_GiftWrapSV_InitDoFixes"
 local HOOK_CLOSE_ON_DEATH      = "TTT_GiftWrapSV_CloseMenusOnDeath"
 
+local FREE_SAMPLE_ROLE_CRED_REQ = utils.Cvar("ttt2_free_sample_role_cred_req", "1", 0, 10, "Allows roles with this amount of starting credits or less to be refunded their credit on their first Gift Wrap purchase.")
+
 
 if CLIENT then
     -- note: inspired by but mostly separate from the HELPSCRN menu,
@@ -340,7 +342,7 @@ elseif SERVER then
         if not ply._gwInOptMenu and equipmentName == SWEP_CLASS_NAME and not ply:GetNWBool("GotFirstTimeSample") then
             local startCreds = ply:GetSubRoleData():GetStartingCredits()
 
-            if startCreds <= 2 then
+            if startCreds <= FREE_SAMPLE_ROLE_CRED_REQ:GetInt() then
                 ply:AddCredits(1)
                 ply:SetNWBool("GotFirstTimeSample", true)
             end
