@@ -33,7 +33,10 @@ local SECOND_GIFT_CHANCE_XMAS     = utils.Cvar("ttt2_giftwrap_second_gift_chance
 local THIRD_GIFT_CHANCE_XMAS      = utils.Cvar("ttt2_giftwrap_third_gift_chance_xmas",  "0.6", 0, 1, "Chance for a third random gift spawn if a second one spawned, on Christmas specifically.")
 local GIFT_MATCH_PLAYERCOUNT      = utils.Cvar("ttt2_giftwrap_match_playercount",      "0.15", 0, 1, "Chance for as many gifts to spawn as there are players (overriding other chance logic).")
 local GIFT_MATCH_PLAYERCOUNT_XMAS = utils.Cvar("ttt2_giftwrap_match_playercount_xmas", "0.66", 0, 1, "Chance for as many gifts to spawn as there are players (overriding other chance logic), on Christmas specifically.")
-local GIFT_SIMPLE_MODE            = utils.Cvar("ttt2_giftwrap_simple_mode", "0", 0, 1, "Disables gift options & corpse wrapping.")
+
+local SIMPLE_MODE = utils.Cvar("ttt2_giftwrap_simple_mode", "0", 0, 1, "Disables gift options & corpse wrapping.")
+local DISABLE_GIFT_OPTIONS = utils.Cvar("ttt2_giftwrap_disable_gift_options", "0", 0, 1, "Disables gift options.")
+local DISABLE_CORPSE_WRAP = utils.Cvar("ttt2_giftwrap_disable_corpse_wrap", "0", 0, 1, "Disables corpse wrapping.")
 
 local GW_REGMETASWEP = GW_REGMETASWEP or SWEP
 local GW_METASWEP    = SWEP
@@ -253,7 +256,7 @@ if SERVER then
         end
 
         -- disabled check
-        if ent:GetClass() == "prop_ragdoll" and GIFT_SIMPLE_MODE:GetBool() then
+        if ent:GetClass() == "prop_ragdoll" and (SIMPLE_MODE:GetBool() or DISABLE_CORPSE_WRAP:GetBool()) then
             return "disabled"
         end
 
@@ -696,7 +699,7 @@ function SWEP:SecondaryAttack()
 
     if not self:HasGift() or self:OwnedByWrapper() then -- gift options
         if CLIENT then
-            if GIFT_SIMPLE_MODE:GetBool() then
+            if SIMPLE_MODE:GetBool() or DISABLE_GIFT_OPTIONS:GetBool() then
                 utils.NonSpamMessage(owner, "MenuAttempt", "disabled", true)
             else
                 OpenGiftOptions(self)
