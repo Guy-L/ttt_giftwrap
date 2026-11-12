@@ -33,6 +33,7 @@ local SECOND_GIFT_CHANCE_XMAS     = utils.Cvar("ttt2_giftwrap_second_gift_chance
 local THIRD_GIFT_CHANCE_XMAS      = utils.Cvar("ttt2_giftwrap_third_gift_chance_xmas",  "0.6", 0, 1, "Chance for a third random gift spawn if a second one spawned, on Christmas specifically.")
 local GIFT_MATCH_PLAYERCOUNT      = utils.Cvar("ttt2_giftwrap_match_playercount",      "0.15", 0, 1, "Chance for as many gifts to spawn as there are players (overriding other chance logic).")
 local GIFT_MATCH_PLAYERCOUNT_XMAS = utils.Cvar("ttt2_giftwrap_match_playercount_xmas", "0.66", 0, 1, "Chance for as many gifts to spawn as there are players (overriding other chance logic), on Christmas specifically.")
+local GIFT_SIMPLE_MODE            = utils.Cvar("ttt2_giftwrap_simple_mode", "0", 0, 1, "Disables gift options & corpse wrapping.")
 
 local GW_REGMETASWEP = GW_REGMETASWEP or SWEP
 local GW_METASWEP    = SWEP
@@ -249,6 +250,11 @@ if SERVER then
                     return "You can't wrap a living player!"
                 end
             end
+        end
+
+        -- disabled check
+        if ent:GetClass() == "prop_ragdoll" and GIFT_SIMPLE_MODE:GetBool() then
+            return "disabled"
         end
 
         -- validity check
@@ -689,7 +695,13 @@ function SWEP:SecondaryAttack()
     if not owner then return end
 
     if not self:HasGift() or self:OwnedByWrapper() then -- gift options
-        if CLIENT then OpenGiftOptions(self) end
+        if CLIENT then
+            if GIFT_SIMPLE_MODE:GetBool() then
+                utils.NonSpamMessage(owner, "MenuAttempt", "disabled", true)
+            else
+                OpenGiftOptions(self)
+            end
+        end
 
     elseif not self:GetIsShaking() then -- shake
         self:EmitSound(sounds["generic_shake"], 100, math.random(95, 105))
