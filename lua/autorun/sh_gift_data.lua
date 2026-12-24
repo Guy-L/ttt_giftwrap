@@ -3035,10 +3035,10 @@ table.Merge(giftDataCatalog, { -- WorldSWEPs / AutoEquipSWEPs
         attrib_smell = GiftSmell.Leather,   attrib_feel = GiftFeel.Round,
     },
     gangsters = GiftData.New {
-        name     = "Gangster's Judgement", desc       = "the Gangster's gun",
+        name     = "Gangster's Judgement", desc       = "the Gangster's Judgement",
         category = GiftCategory.WorldSWEP, identifier = "weapon_gangstersjudge",
-        can_be_random_gift = true,
-        factor_rarity = 5, factor_quality = 3,
+        can_be_random_gift = false,
+        --factor_rarity = 5, factor_quality = 3,
         attrib_sound = GiftSound.Metallic, attrib_size = GiftSize.Larger,
         attrib_smell = GiftSmell.Sterile,  attrib_feel = GiftFeel.Cursed,
     },
@@ -4296,7 +4296,7 @@ local deployableSWEPs = {
                sound = GiftSound.Pulsing, smell = GiftSmell.Strange, feel = GiftFeel.Otherworldly},
 
     tesla_bow = {SENT_name = "Live Tesla Bolt", SENT_desc = "an electric bolt",
-               SWEP_name   = "Tesla Bow",  SWEP_desc = "an electric bow",
+               SWEP_name   = "Tesla Bow",       SWEP_desc = "an electric bow",
                SENT_id = "sent_teslabow_arrow", SWEP_id = "weapon_ttt_teslabow",
                SENT_adj = {
                    unwrap_throw = { delay = 0.1, rngMult = 0.3, up_only = true, force = 3000 },
@@ -4305,7 +4305,7 @@ local deployableSWEPs = {
                    set_owner = true,
                },
                SENT_random = false,
-               SWEP_random = true, SWEP_rarity = 10, SWEP_quality = 8,
+               SWEP_random = false, --SWEP_rarity = 10, SWEP_quality = 8,
                SENT_size = GiftSize.Larger, SWEP_size = GiftSize.Huge, SWEP_sound = GiftSound.Springy,
                sound = GiftSound.Whooshing, smell = GiftSmell.Sterile, feel = GiftFeel.Electric },
 
