@@ -16,7 +16,7 @@ local CLIENT_FLOURISH_MSG    = "TTT_GiftWrapSV_WrappedPlayerFlourishMsg"
 local HOOK_GIFTWRAP_PICKUP   = "TTT_GiftWrap_PickUp"
 local HOOK_GIFTWRAP_TREE_USE = "TTT_GiftWrap_UseTree"
 local HOOK_ANGLE_CORRECTION  = "TTT_GiftWrap_CorrectGiftAngle"
-local HOOK_ROUND_RESET_OPENS = "TTT_GiftWrapSV_ResetOpenedRandomGiftCounts"
+local HOOK_ROUND_RESET       = "TTT_GiftWrapSV_RoundReset"
 local HOOK_ROUND_END         = "TTT_GiftWrapSV_RemoveGiftEntCallOnRemoves"
 local HOOK_RELOAD_SOUNDS     = "TTT_GiftWrap_ReloadSounds"
 local HOOK_RESET_VM_COLORS   = "TTT_GiftWrap_ResetVMColors"
@@ -26,13 +26,7 @@ TP_GIFT_MSG                  = "TTT_GiftWrapSV_TeleportGift"
 WRAP_CONSTRAINT_QUERY_MSG    = "TTT_GiftWrapCL_WrapConstraintQueryMsg"
 WRAP_CONSTRAINT_REPLY_MSG    = "TTT_GiftWrapSV_WrapConstraintResponseMsg"
 
-TIMEZONE_OFFSET_HOURS             = utils.Cvar("ttt2_giftwrap_timezone_offset", "0", -24, 24, "Adjusts the timezone used for determining whether it's Christmas (offset in hours).")
-local SECOND_GIFT_CHANCE          = utils.Cvar("ttt2_giftwrap_second_gift_chance", "0.5", 0, 1, "Chance for a second random gift spawn per Snuffle gift replaced.")
-local THIRD_GIFT_CHANCE           = utils.Cvar("ttt2_giftwrap_third_gift_chance",  "0.4", 0, 1, "Chance for a third random gift spawn if a second one spawned.")
-local SECOND_GIFT_CHANCE_XMAS     = utils.Cvar("ttt2_giftwrap_second_gift_chance_xmas", "0.9", 0, 1, "Chance for a second random gift spawn per Snuffle gift replaced, on Christmas specifically.")
-local THIRD_GIFT_CHANCE_XMAS      = utils.Cvar("ttt2_giftwrap_third_gift_chance_xmas",  "0.6", 0, 1, "Chance for a third random gift spawn if a second one spawned, on Christmas specifically.")
-local GIFT_MATCH_PLAYERCOUNT      = utils.Cvar("ttt2_giftwrap_match_playercount",      "0.15", 0, 1, "Chance for as many gifts to spawn as there are players (overriding other chance logic).")
-local GIFT_MATCH_PLAYERCOUNT_XMAS = utils.Cvar("ttt2_giftwrap_match_playercount_xmas", "0.66", 0, 1, "Chance for as many gifts to spawn as there are players (overriding other chance logic), on Christmas specifically.")
+TIMEZONE_OFFSET_HOURS = utils.Cvar("ttt2_giftwrap_timezone_offset", "0", -24, 24, "Adjusts the timezone used for determining whether it's Christmas (offset in hours).")
 
 local SIMPLE_MODE = utils.Cvar("ttt2_giftwrap_simple_mode", "0", 0, 1, "Disables gift options & corpse wrapping.")
 local DISABLE_GIFT_OPTIONS = utils.Cvar("ttt2_giftwrap_disable_gift_options", "0", 0, 1, "Disables gift options.")
@@ -82,26 +76,13 @@ if SERVER then
     util.PrecacheSound("giftwrap/flies_loop.wav")
 
     -- reset "opened gift" states & determine random gift spawn parameters
-    hook.Add("TTTBeginRound", HOOK_ROUND_RESET_OPENS, function()
+    hook.Add("TTTBeginRound", HOOK_ROUND_RESET, function()
         for _, ply in ipairs(player.GetAll()) do
-            ply:SetNWBool("OpenedRandomGift", false)
             ply:SetNWBool("GotFirstTimeSample", false)
             ply:StopParticles()
         end
 
-        local adjTime = os.time(os.date("!*t")) + (TIMEZONE_OFFSET_HOURS:GetFloat() * 3600)
-        local dayOfYear = tonumber(os.date("!%j", adjTime))
-
-        isChristmas = (dayOfYear == XMAS_DAY)
-        GW_secondGiftChance = (isChristmas and SECOND_GIFT_CHANCE_XMAS or SECOND_GIFT_CHANCE):GetFloat()
-        GW_thirdGiftChance  = (isChristmas and THIRD_GIFT_CHANCE_XMAS or THIRD_GIFT_CHANCE):GetFloat()
-
-        local mpcrChance = (isChristmas and GIFT_MATCH_PLAYERCOUNT_XMAS or GIFT_MATCH_PLAYERCOUNT):GetFloat()
-        GW_matchPlayerCountRound = (math.random() <= mpcrChance)
-
-        dbg.Log("Day of Year:", dayOfYear, "; Hour", os.date("!%H", adjTime),
-            "; Christmas:", isChristmas, "; matched playercount round:", GW_matchPlayerCountRound,
-            "; second gift chance:", GW_secondGiftChance, "; third gift chance:", GW_thirdGiftChance)
+        ApplyEventRules()
     end)
 
     hook.Add("PreCleanupMap", HOOK_ROUND_END, function()
@@ -307,31 +288,19 @@ if SERVER then
 
     -- Allow clients to "use" trees to place gifts in the usual range
     hook.Add("PlayerUse", HOOK_GIFTWRAP_TREE_USE, function(ply, ent)
-        if utils.IsLivingPlayer(ply) and IsValid(ent)
-          and ent:GetModel() == SNUFFLE_TREE_MODEL then
+        if utils.IsLivingPlayer(ply) and IsValid(ent) and ent:GetModel() == XMAS_TREE_MODEL then
             local wep = ply:GetActiveWeapon()
 
             if utils.IsGiftWrap(wep) and wep:HeldByWrapper(ply)
               and (not ply.LastGiftPlace or CurTime() > ply.LastGiftPlace + 1) then
-                 -- not really sure why I wanted these not to be retrievable, odd
                 local giftProp = wep:MakePropCopy(false)
 
-                -- get pos similar like how snuffles does it
-                local angle = math.rad(math.random(360))
-                local distance = 60 -- from tree center
-                local offset = Vector(math.cos(angle) * distance, math.sin(angle) * distance, 0)
-                local giftPos = ent:GetPos() + offset
-                
-                local tr = util.TraceLine({
-                    start = giftPos + Vector(0, 0, 50),
-                    endpos = giftPos - Vector(0, 0, 100),
-                    mask = MASK_SOLID
-                })
-                giftProp:SetPos(tr.HitPos + Vector(0, 0, 50))
-
+                local placePos = GetAroundTreePos(ent:GetPos(), math.random() * math.pi * 2)
+                giftProp:SetPos(placePos + Vector(0, 0, 30))
                 giftProp:Spawn()
+
                 wep:Remove()
-                ply:EmitSound(sounds["pop"], 75, math.random(90, 120))
+                ply:EmitSound(sounds["pop"], 75, math.random(50, 80))
                 ply.LastGiftPlace = CurTime() -- wep:Remove() can apparently fail to immediately mean the owner doesn't hold it on real servers, so this is needed
             end
         end
@@ -656,16 +625,10 @@ function SWEP:PrimaryAttack()
             self:Throw(owner)
 
         else -- Try to open gift
-            local ownerOpenedRandomGift = owner:GetNWBool("OpenedRandomGift")
             local giftee = self:GetGiftee()
 
-            -- Throw if not allowed due to opening a second random gift; TODO: only natural random gifts
-            --[[if ownerOpenedRandomGift and self:GetIsRandomGift() and not dbg.Cvar:GetBool() then
-                utils.NonSpamMessage(owner, "OpenAttempt", ERROR_ALREADY_OPENED)
-                self:Throw(owner)
-
             -- Throw if not allowed due to not being giftee (failsafe)
-            else]]if IsValid(giftee) and owner != giftee and not utils.ConfirmedDead(owner, giftee) then
+            if IsValid(giftee) and owner != giftee and not utils.ConfirmedDead(owner, giftee) then
                 if SERVER then notifyHasGiftee(owner, giftee) end
                 self:Throw(owner)
 
@@ -679,9 +642,8 @@ function SWEP:PrimaryAttack()
                         self:DropContents()
                         self:Remove()
 
-                        if self:GetIsRandomGift() and not ownerOpenedRandomGift then
+                        if self:GetIsRandomGift() then
                             dbg.Log(owner:Nick() .. " opened a random gift!")
-                            owner:SetNWBool("OpenedRandomGift", true)
                         end
                     end)
                 else
@@ -1378,62 +1340,10 @@ elseif CLIENT then
         formRNGift:MakeHelp({
             label = "label_giftwrap_random_gifts_desc"
         })
-        formRNGift:MakeCheckBox({
-            serverConvar = "ttt2_giftwrap_enable_random_gifts",
-            label = "label_giftwrap_enable_random_gifts"
-        })
-        formRNGift:MakeCheckBox({
-            serverConvar = "ttt2_giftwrap_replace_snuffles_gift",
-            label = "label_giftwrap_replace_snuffles_gift"
-        })
         formRNGift:MakeSlider({
             serverConvar = "ttt2_giftwrap_timezone_offset",
             label = "label_giftwrap_timezone_offset",
             min = -24, max = 24, decimal = 0
-        })
-        formRNGift:MakeHelp({
-            label = "label_giftwrap_all_served_chime_vol_desc"
-        })
-        formRNGift:MakeSlider({
-            serverConvar = "ttt2_giftwrap_all_served_chime_vol",
-            label = "label_giftwrap_all_served_chime_vol",
-            min = 0, max = 100, decimal = 0
-        })
-        formRNGift:MakeHelp({
-            label = "label_giftwrap_bonus_gifts_desc"
-        })
-        formRNGift:MakeSlider({
-            serverConvar = "ttt2_giftwrap_second_gift_chance",
-            label = "label_giftwrap_second_gift_chance",
-            min = 0, max = 1, decimal = 2
-        })
-        formRNGift:MakeSlider({
-            serverConvar = "ttt2_giftwrap_third_gift_chance",
-            label = "label_giftwrap_third_gift_chance",
-            min = 0, max = 1, decimal = 2
-        })
-        formRNGift:MakeSlider({
-            serverConvar = "ttt2_giftwrap_second_gift_chance_xmas",
-            label = "label_giftwrap_second_gift_chance_xmas",
-            min = 0, max = 1, decimal = 2
-        })
-        formRNGift:MakeSlider({
-            serverConvar = "ttt2_giftwrap_third_gift_chance_xmas",
-            label = "label_giftwrap_third_gift_chance_xmas",
-            min = 0, max = 1, decimal = 2
-        })
-        formRNGift:MakeHelp({
-            label = "label_giftwrap_match_playercount_desc"
-        })
-        formRNGift:MakeSlider({
-            serverConvar = "ttt2_giftwrap_match_playercount",
-            label = "label_giftwrap_match_playercount",
-            min = 0, max = 1, decimal = 2
-        })
-        formRNGift:MakeSlider({
-            serverConvar = "ttt2_giftwrap_match_playercount_xmas",
-            label = "label_giftwrap_match_playercount_xmas",
-            min = 0, max = 1, decimal = 2
         })
         formRNGift:MakeHelp({
             label = "label_giftwrap_weights_desc"

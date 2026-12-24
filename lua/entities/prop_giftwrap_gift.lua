@@ -1,5 +1,3 @@
-local SNUFFLE_PRESENT_CLASS = "christmas_present"
-
 local HOOK_GIFTWRAP_MARKER_UI   = "TTT_GiftWrapCL_MarkerVision"
 local HOOK_GIFTWRAP_INTERACT_UI = "TTT_GiftWrapCL_InteractUI"
 local HOOK_GIFTWRAP_SPEC_USE    = "TTT_GiftWrapCL_SpectatorUseKey"
@@ -10,14 +8,9 @@ local HOOK_ON_EXIT_VEHICLE_GIFT = "TTT_GiftWrapSV_WrappedRiderVehicleExit"
 local HOOK_EXIT_VEHICLE_GIFT    = "TTT_GiftWrapSV_WrappedRiderVehicleCanExit"
 local HOOK_ROUND_START_TIME     = "TTT_GiftWrapSV_RoundStartTime"
 local HOOK_EXTINGUISH           = "TTT_GiftWrapSV_Extinguish"
-local TREE_FOUND_MSG            = "TTT_GiftWrapSV_TreeFoundMsg"
 
 local dbg   = GW_DBG
 local utils = GW_Utils
-
-local ENABLE_RANDOM         = utils.Cvar("ttt2_giftwrap_enable_random_gifts", "1", 0, 1, "Whether to spawn random gifts when Snuffles' YoWaddup Fixes presents are found.")
-local REPLACE_SNUFFLES_GIFT = utils.Cvar("ttt2_giftwrap_replace_snuffles_gift", "1", 0, 1, "Whether random gifts from Gift Wrap replace (rather than add to) naturally spawning gifts from Snuffles' YoWaddup General Fixes addon.")
-local FULL_XMAS_CHIME_VOL   = utils.Cvar("ttt2_giftwrap_all_served_chime_vol", "80", 0, 100, "Volume of the chime sound effect that plays from YoWaddup Christmas trees when as many gifts spawn as there are players at round start.")
 
 ENT.Type = "anim"
 ENT.PrintName = "Gift"
@@ -29,8 +22,6 @@ ENT.Author = "Guy"
 ENT.Model = GIFT_PROPMODEL --purely for Contents menu rendering
 
 local sounds = {
-    bells1   = Sound("giftwrap/tf2_nm_bells1.wav"),
-    bells2   = Sound("giftwrap/tf2_nm_bells2.wav"),
     bounce1  = Sound("physics/metal/paintcan_impact_soft1.wav"),
     bounce2  = Sound("physics/metal/paintcan_impact_soft2.wav"),
     bounce3  = Sound("physics/metal/paintcan_impact_soft3.wav"),
@@ -41,7 +32,7 @@ local sounds = {
 -- note: due to lazy design, all of these arrays must be of equal length
 local normalDescriptionLines = {
     "Have you been a good terrorist this year?",
-    "Hope you aren't on the naughty list.",
+    "Hope you're not on the naughty list.",
     "It's what you've always wanted!",
     "What could it be?",
     "Wonder what's inside...",
@@ -148,7 +139,6 @@ function ENT:OnTakeDamage(dmgInfo)
 
     if SERVER then
         local attacker = dmgInfo:GetAttacker()
-        local attackerOpenedRandomGift = attacker:GetNWBool("OpenedRandomGift")
         local inflictor = dmgInfo:GetInflictor()
 
         if utils.IsLivingPlayer(attacker) and inflictor
@@ -160,9 +150,6 @@ function ENT:OnTakeDamage(dmgInfo)
 
             elseif IsValid(giftee) and giftee != attacker and not utils.ConfirmedDead(attacker, giftee) then
                 notifyHasGiftee(attacker, giftee)
-
-            --elseif attackerOpenedRandomGift and self:GetIsRandomGift() and not dbg.Cvar:GetBool() then
-            --    utils.NonSpamMessage(attacker, "OpenAttempt", ERROR_ALREADY_OPENED)
 
             else
                 -- TODO: Proper gibbing?
@@ -176,9 +163,8 @@ function ENT:OnTakeDamage(dmgInfo)
                 self._PreserveGift = true
                 self:Remove()
 
-                if self:GetIsRandomGift() and not attackerOpenedRandomGift then
+                if self:GetIsRandomGift() then
                     dbg.Log(attacker:Nick() .. " opened a random gift!")
-                    attacker:SetNWBool("OpenedRandomGift", true)
                 end
             end
         end
@@ -202,11 +188,11 @@ function ENT:GetGiftScale()
         end
     end
 
-    if not giftData then
-        dbg.Log("[WARNING] Gift prop has no valid data attached; using default size; label: '"..giftLabel.."'")
+    if not giftData then -- no data (natural random gift); use pseudo-random size
+        return util.SharedRandom(self:EntIndex(), 0.85, 5)
+    else
+        return giftData:GetSize(self)
     end
-
-    return giftData and giftData:GetSize(self) or 1.5
 end
 
 function ENT:UpdateScale()
@@ -243,7 +229,6 @@ end
 ----------------------------------
 if SERVER then
     AddCSLuaFile()
-    util.AddNetworkString(TREE_FOUND_MSG)
 
     function ENT:GetGroundAngle()
         local tr = util.TraceLine({
@@ -573,128 +558,6 @@ if SERVER then
         end
     end
 
-    local function GetWorldGiftPropCount()
-        local count = 0
-
-        for _, ent in ipairs(ents.GetAll()) do
-            if IsValid(ent) and ent:GetClass() == PROP_CLASS_NAME then
-                count = count + 1
-            end
-        end
-
-        return count
-    end
-
-    -- filters out spectators (including sourceTV hopefully)
-    function GetLivingPlayerPool()
-        local livingPlayers = {}
-
-        for _, ply in ipairs(player.GetAll()) do
-            if ply:GetRole() ~= ROLE_NONE and utils.IsLivingPlayer(ply) then
-                table.insert(livingPlayers, ply)
-            end
-        end
-
-        return livingPlayers
-    end
-
-    -- spawn random gifts next to / instead of Snuffles gifts
-    hook.Add("OnEntityCreated", HOOK_GIFTWRAP_ENT_SPAWN, function(ent)
-        if IsValid(ent) and ENABLE_RANDOM:GetBool() then
-            -- replace/spawn near present
-            if ent:GetClass() == SNUFFLE_PRESENT_CLASS then
-                if utils.RoundStartTime and CurTime() > utils.RoundStartTime + 10 then
-                    return
-                end
-
-                timer.Simple(0.1, function()
-                    local worldGiftCnt = GetWorldGiftPropCount()
-                    local realPlayerCnt = #GetLivingPlayerPool()
-
-                    if not GW_matchPlayerCountRound and worldGiftCnt < realPlayerCnt then
-                        local giftCnt = 1
-
-                        if math.random() <= GW_secondGiftChance then
-                            if math.random() <= GW_thirdGiftChance then
-                                giftCnt = giftCnt + 1
-                            end
-
-                            giftCnt = giftCnt + 1
-                        end
-                        giftCnt = math.min(giftCnt, realPlayerCnt - worldGiftCnt)
-                        dbg.Log("Spawning "..tostring(giftCnt).." gifts.")
-
-                        for i = 1, giftCnt do
-                            SpawnRandomGift(ent:GetPos() + Vector(0, 0, 100))
-                        end
-                    end
-
-                    if REPLACE_SNUFFLES_GIFT:GetBool() then
-                        ent:Remove()
-                    end
-                end)
-
-            -- setup UI indicator for placing gift near tree & do matched player count rounds
-            elseif ent:GetClass() == "prop_dynamic" then
-                timer.Simple(0.1, function()
-                    if IsValid(ent) and ent:GetModel() == SNUFFLE_TREE_MODEL then
-                        dbg.Log("Located christmas tree:", ent)
-                        christmasTree = ent
-
-                        -- adjust bbox to not be IMMENSE
-                        christmasTree:SetCollisionBounds(
-                            Vector(-50, -50, 0),
-                            Vector(50,   50, 125)
-                        )
-
-                        -- play chime from tree if full xmas (everyone can get a gift)
-                        timer.Simple(1, function()
-                            local livingPlayerCount = #GetLivingPlayerPool()
-
-                            if IsValid(christmasTree) and livingPlayerCount >= 5
-                              and GetWorldGiftPropCount() >= livingPlayerCount then
-                                local bellSFX = math.random() < 0.33 and "bells1" or "bells2"
-                                christmasTree:BroadcastSound(sounds[bellSFX], 0, math.random(95, 105), FULL_XMAS_CHIME_VOL:GetFloat()/100) -- everyone hears
-
-                                dbg.Log("Full Christmas round - Played SFX: "..bellSFX..".")
-                            end
-                        end)
-
-                        -- spawn as many gifts as there are players if special round procced
-                        if GW_matchPlayerCountRound then
-                            local treePos = christmasTree:GetPos()
-                            local realPlayers = GetLivingPlayerPool()
-                            dbg.Log("Special round - Placing "..#realPlayers.." gifts.")
-
-                            -- TODO label each gift as being meant for their associated player
-                            for i, ply in ipairs(realPlayers) do
-                                local overPrevious = (math.random() < 0.2 and -1 or 0)
-                                local angle = math.rad(((i + overPrevious) / #realPlayers) * 360)
-                                local distance = math.random(55, 60)
-                                local presentPos = treePos + Vector(math.cos(angle) * distance, math.sin(angle) * distance, 0)
-
-                                -- Trace down to find ground for gift
-                                local tr = util.TraceLine({
-                                    start = presentPos + Vector(0, 0, 50),
-                                    endpos = presentPos - Vector(0, 0, 100),
-                                    --mask = MASK_SOLID
-                                })
-
-                                local spawnPos = tr.HitPos + Vector(0, 0, overPrevious and 150 or 75)
-                                SpawnRandomGift(spawnPos, angle)
-                                dbg.Log("Spawned gift for "..ply:Nick().."! (angle "..tostring(angle)..")")
-                            end
-                        end
-
-                        net.Start(TREE_FOUND_MSG)
-                        net.WriteEntity(christmasTree)
-                        net.Broadcast()
-                    end
-                end)
-            end
-        end
-    end)
-
     hook.Add("TTTBeginRound", HOOK_ROUND_START_TIME, function()
         utils.RoundStartTime = CurTime() --todo rework
     end)
@@ -784,10 +647,6 @@ elseif CLIENT then
     local matTreeIcon = Material("vgui/ttt/marker_vision/c4")
     local gwInteractDist = 93.7 -- unsure why this number
 
-    net.Receive(TREE_FOUND_MSG, function()
-        christmasTree = net.ReadEntity()
-    end)
-
     net.Receive(TP_GIFT_MSG, function()
         local giftEnt = net.ReadEntity()
         local newPos = net.ReadVector()
@@ -806,8 +665,7 @@ elseif CLIENT then
             local ply = LocalPlayer()
             if ply == self:GetGiftee() and ply:Alive() then
                 LANG.ShowStyledMsg("Someone left you a present!", LANG.GetStyle(nil, MSG_MSTACK_PLAIN))
-                local bellSFX = math.random() < 0.33 and "bells1" or "bells2"
-                self:EmitSound(sounds[bellSFX], SNDLVL_180dB, math.random(95, 105), 100)
+                self:EmitSound(utils.GetBellSFX(), SNDLVL_180dB, math.random(95, 105), 100)
             end
         end
     end
@@ -956,17 +814,17 @@ elseif CLIENT then
             end
 
         -- placing down gift at tree (deprecated)
-        elseif ent:GetModel() == SNUFFLE_TREE_MODEL then
+        elseif ent:GetModel() == XMAS_TREE_MODEL then
             local wep = client:GetActiveWeapon()
 
             if utils.IsGiftWrap(wep) and wep:HeldByWrapper(client)
-              and tData:GetEntityDistance() <= 84 then
+              and tData:GetEntityDistance() <= 60 then
                 tData:EnableText()
                 tData:EnableOutline()
                 tData:SetOutlineColor(COLOR_GREEN)
                 tData:SetTitle("Place gift")
                 tData:SetKeyBinding("+use")
-                tData:SetSubtitle("Press ["..Key("+use", "USE").."] to place with other gifts")
+                tData:SetSubtitle("Press ["..Key("+use", "USE").."] to place with other gifts.")
                 tData:AddDescriptionLine("Ho ho ho!")
             end
         end

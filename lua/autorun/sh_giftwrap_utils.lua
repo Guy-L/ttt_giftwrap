@@ -445,6 +445,18 @@ function GW_Utils.IsPlayerWrapped(ply)
     return IsValid(parent) and IsValid(parent:GetNW2Entity("WrappedByGift"))
 end
 
+function GW_Utils.GetLivingPlayerPool() -- filters out spectators (including sourceTV)
+    local livingPlayers = {}
+
+    for _, ply in ipairs(player.GetAll()) do
+        if ply:GetRole() ~= ROLE_NONE and GW_Utils.IsLivingPlayer(ply) then
+            table.insert(livingPlayers, ply)
+        end
+    end
+
+    return livingPlayers
+end
+
 
 GW_Utils.sharedNetTable = {
     { type = "Bool",   name = "IsRandomGift" },
@@ -626,6 +638,14 @@ function GW_Utils.Cvar(name, default, min, max, desc)
     return cvar
 end
 
+GW_Utils.SharedSounds = {
+    bells1   = Sound("giftwrap/tf2_nm_bells1.wav"),
+    bells2   = Sound("giftwrap/tf2_nm_bells2.wav"),
+}
+
+function GW_Utils.GetBellSFX()
+    return GW_Utils.SharedSounds["bells"..(math.random() < 0.33 and "1" or "2")]
+end
 
 -- multi-Lua defs I don't really want to make another file for
 -- TODO: probably also gate these behind utils table
@@ -642,11 +662,9 @@ WRAP_WORLDMODEL = "models/ttt/giftwrap/w_giftwrap.mdl"
 GIFT_VIEWMODEL  = "models/ttt/gift/v_gift.mdl"
 GIFT_WORLDMODEL = "models/ttt/gift/w_gift.mdl"
 GIFT_PROPMODEL  = "models/ttt/gift/prop_gift.mdl"
-SNUFFLE_TREE_MODEL = "models/props_snowville/tree_pine_small.mdl"
+XMAS_TREE_MODEL = "models/ttt/xmas_tree/xmas_tree.mdl"
+XMAS_DAY = 359
 
 MAT_GIFT_ICON = Material("vgui/ttt/menu/icon_gift")
-
-ERROR_ALREADY_OPENED = "You already opened a random gift this round!"
-XMAS_DAY = 359
 
 include("sh_physics_utils.lua")

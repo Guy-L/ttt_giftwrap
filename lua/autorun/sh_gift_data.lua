@@ -2564,7 +2564,7 @@ table.Merge(giftDataCatalog, { -- Vehicles & Seats
 
 table.Merge(giftDataCatalog, { -- Scripted Entities
     banana_split = GiftData.New {
-        name     = "Live Banana Split", desc      = "dangerous levels of potassium",
+        name     = "Live Banana Split", desc      = "a banana split",
         category = GiftCategory.SENT,  identifier = "ttt_banana_split",
         can_be_random_gift = true,
         factor_rarity = 3, factor_quality = -7,
@@ -2797,7 +2797,7 @@ table.Merge(giftDataCatalog, { -- NPCs
         attrib_smell = GiftSmell.Nice,    attrib_feel = GiftFeel.Alive,
     },
     city_scanner = GiftData.New {
-        name     = "City Scanner",   desc       = "a self-flying drone",
+        name     = "City Scanner",   desc       = "a drone",
         category = GiftCategory.NPC, identifier = "npc_cscanner",
         can_be_random_gift = true,
         factor_rarity = 2, factor_quality = -3,
