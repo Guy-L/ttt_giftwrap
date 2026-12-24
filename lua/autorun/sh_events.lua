@@ -111,7 +111,7 @@ local function PlaceGiftsUnderTreeForAll(tree)
 
     -- mark giftees
     local gifts = PlaceGiftsAroundTree(tree, giftCnt)
-    if math.random() < 0.8 then
+    if math.random() < 0.85 then
         for i, player in ipairs(livingPlayers) do
             gifts[i]:SetGiftee(player)
         end
@@ -130,14 +130,70 @@ local function PlaceGiftsUnderTreeForAll(tree)
 end
 
 
+local whitelist = { "goober", "cirno_fumo", "bouncy_ball", "explosive_barrel", "fan", "fortnite", "giftwrap", "giftwrap_item", "glue_trap", "glue_trap_item", "groovitron", "jarate", "jarate_item", "poison_station_v2", "pog", "teleport_grenade", "skeleton", "prisoner_pod", "airboat_seat", "jeep_seat", "cigarette", "extinguisher", "teleporter", "amaterasu", "glider" }
+local blacklist = { "car_wreck", "computer", "super_smoke", "airboat", "buggy", "bb_launcher", "freeze_gun", "minifier", "p90", "railgun", "rocket_jumper", "ump_prototype", "radar" }
+
+local whitelistDict = {}
+for _, s in ipairs(whitelist) do
+    whitelistDict[s] = true
+end
+local blacklistDict = {}
+for _, s in ipairs(blacklist) do
+    blacklistDict[s] = true
+end
+
+local function SetSharedSpecialGift(gifts)
+    local tries = 15
+    local livingPlayers = utils.GetLivingPlayerPool()
+    local randomGiftData = GetRandomGiftData(livingPlayers[math.random(1, #livingPlayers)], 25, tries)
+
+    local specialLabel
+
+    for _, data in ipairs(randomGiftData) do
+        local label = data.label
+
+        if not blacklistDict[label] then
+            local giftData = data.data
+            local inWhitelist = whitelistDict[label] or giftData.category == GiftCategory.NPC
+
+            if inWhitelist or (giftData.factor_quality > -5 and giftData.factor_rarity > 2) then
+                specialLabel = label
+                break
+            end
+        end
+    end
+
+    -- make all tree gifts use this label
+    if specialLabel then
+        dbg.Log(" -> Special gift for everyone: "..specialLabel)
+        for _, gift in ipairs(gifts) do
+            gift:SetCachedDataLabel(specialLabel)
+            gift:UpdateScale()
+        end
+
+    else
+        dbg.Log(" -> Special gift for everyone: no valid gift found in "..tries.." tries")
+    end
+
+    return specialLabel
+end
+
+
+
+
+
 -- Rule Logic
 local rules = {
     xmas_tree = {
         fn = PlaceXmasTreeInWorld,
         desc = "Place a Christmas Tree somewhere in the world.",
         subrules = {
-            basic_spawn = { fn = PlaceGiftsUnderTree, desc = "Spawn a few presents under the Tree." },
-            playercount_spawn = { fn = PlaceGiftsUnderTreeForAll, desc = "Spawn a present for every terrorist under the Tree." },
+            basic_spawn       = { fn = PlaceGiftsUnderTree, desc = "Spawn a few presents under the Tree." },
+            playercount_spawn = { fn = PlaceGiftsUnderTreeForAll, desc = "Spawn a present for every terrorist under the Tree.",
+                subrules = {
+                    all_same_special = { pDef = 0.35, fn = SetSharedSpecialGift, desc = "Force all spawned gifts to contain the same special contents." }
+                }
+            },
         },
     }
 }
@@ -148,9 +204,9 @@ end
 
 -- rules w/ probabilities
 local rulesets = {
-    xmas_light = { ["xmas_tree"] = 0.9, ["basic_spawn"] = 0.8, ["playercount_spawn"] = 0.2 },
-    xmas_high  = { ["xmas_tree"] = 1,   ["basic_spawn"] = 0.9, ["playercount_spawn"] = 0.7 },
-    xmas_day   = { ["xmas_tree"] = 1,   ["basic_spawn"] = 0.9, ["playercount_spawn"] = 0.95 },
+    xmas_light = { ["xmas_tree"] = 0.9, ["basic_spawn"] = 0.8,  ["playercount_spawn"] = 0.2 },
+    xmas_high  = { ["xmas_tree"] = 1,   ["basic_spawn"] = 0.85, ["playercount_spawn"] = 0.7 },
+    xmas_day   = { ["xmas_tree"] = 1,   ["basic_spawn"] = 0.9,  ["playercount_spawn"] = 0.95 },
 }
 
 local events = {

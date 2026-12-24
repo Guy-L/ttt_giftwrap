@@ -3469,7 +3469,7 @@ table.Merge(giftDataCatalog, { -- Shop Items
         attrib_smell = GiftSmell.Rotten,  attrib_feel = GiftFeel.Electric,
     },
     glider = GiftData.New {
-        name     = "Glider",           desc      = "a parachute in your favorite color",
+        name     = "Glider",          desc      = "a parachute",
         category = GiftCategory.Item, identifier = "item_ttt_glider",
         can_be_random_gift = true,
         factor_rarity = 1, factor_quality = 6,
@@ -5049,7 +5049,9 @@ function GetCategoryWeightBreakdown(xmasFactor, scoreFactor, isBoosted)
     return breakdown
 end
 
-function GetRandomGiftData(giftee, scoreBonus)
+function GetRandomGiftData(giftee, scoreBonus, cnt)
+    if not cnt then cnt = 1 end
+
     if dbg.Cvar:GetBool() and DEBUG_TEST_GIFT then
         return DEBUG_TEST_GIFT, giftDataCatalog[DEBUG_TEST_GIFT]:Furnish(giftee)
     end
@@ -5087,17 +5089,30 @@ function GetRandomGiftData(giftee, scoreBonus)
 
 
     if totalWeight > 0 then
-        local roll = math.random() * totalWeight
-        local accum = 0
+        local rolls = {}
 
-        for label, giftData in pairs(giftDataCatalog) do
-            accum = accum + giftData.cachedWeight
+        for i = 1, cnt do
+            local roll = math.random() * totalWeight
+            local accum = 0
 
-            if roll <= accum then
-                dbg.Log("Picked gift: "..label.." (weight: "..tostring(giftData.cachedWeight)..")")
-                return label, giftData:Furnish(giftee)
+            for label, giftData in pairs(giftDataCatalog) do
+                accum = accum + giftData.cachedWeight
+
+                if roll <= accum then
+
+                    if cnt == 1 then
+                        dbg.Log("Picked gift: "..label.." (weight: "..tostring(giftData.cachedWeight)..")")
+                        return label, giftData:Furnish(giftee)
+
+                    else
+                        rolls[i] = { label = label, data = giftData }
+                        break
+                    end
+                end
             end
         end
+
+        return rolls
     end
 
     dbg.Log("Failed to pick gift, defaulting to melon")
@@ -5113,23 +5128,26 @@ if SERVER then
         if not self.cachedModel and self.category == GiftCategory.SENT then
             local sent = scripted_ents.GetStored(self.identifier)
 
-            if sent.Model then
-                self.cachedModel = sent.Model
-                return self
-            elseif sent.t and sent.t.Model then
-                self.cachedModel = sent.t.Model
-                return self
+            if sent then
+                if sent.Model then
+                    self.cachedModel = sent.Model
+                    return self
+
+                elseif sent.t and sent.t.Model then
+                    self.cachedModel = sent.t.Model
+                    return self
+                end
             end
         end
 
         if not self.cachedModel and (self.category == GiftCategory.NPC or self.category == GiftCategory.SENT) then
             local previewEnt = ents.Create(self.identifier)
 
-            if previewEnt.SetOwner then previewEnt:SetOwner(ply) end
-            if previewEnt.SetThrower then previewEnt:SetThrower(ply) end
-            if previewEnt.SetOriginator then previewEnt:SetOriginator(ply) end
-
             if IsValid(previewEnt) then
+                if previewEnt.SetOwner then previewEnt:SetOwner(ply) end
+                if previewEnt.SetThrower then previewEnt:SetThrower(ply) end
+                if previewEnt.SetOriginator then previewEnt:SetOriginator(ply) end
+
                 if previewEnt.Initialize then previewEnt:Initialize()
                 else previewEnt:Spawn() end
                 self.cachedModel = previewEnt:GetModel()
