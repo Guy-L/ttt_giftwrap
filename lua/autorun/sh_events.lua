@@ -6,17 +6,17 @@ local dbg   = GW_DBG
 
 -- Rule Function Defs
 local function PlaceXmasTreeInWorld()
-    local treeWidth = 40
+    local treeWidth = 35
     local lookUpDist = 60
 
     local mins = Vector(-treeWidth, -treeWidth, 0)
     local maxs = Vector(treeWidth,   treeWidth, lookUpDist)
 
-    local randomSpawns = table.Copy(GW_AllNonWaterSpawns)
+    local randomSpawns = table.Copy(GW_DryWepAmmoSpawns)
     table.Shuffle(randomSpawns)
 
     for _, spawn in ipairs(randomSpawns) do
-        local spawnPos = spawn.pos + Vector(0, 0, 20)
+        local spawnPos = spawn.pos + Vector(0, 0, 30)
         local lookUpPos = spawnPos + Vector(0, 0, lookUpDist)
         local lookDownPos = spawnPos - Vector(0, 0, 50)
 

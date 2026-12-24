@@ -656,7 +656,7 @@ if SERVER then
         print("[GiftWrap] Initialized map spawns list")
         GW_AllMapSpawns       = utils.GetMapSpawns()
         GW_AllNonWaterSpawns  = utils.GetMapSpawns(false, false, false, true)
-        GW_WebAmmoSpawns      = utils.GetMapSpawns(false, false, true)
+        GW_DryWepAmmoSpawns   = utils.GetMapSpawns(false, false, true,  true)
     end
 
     hook.Add("TTTInitPostEntity", "GiftWrap_FindSpawnsHook", function()
