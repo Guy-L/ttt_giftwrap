@@ -104,13 +104,14 @@ function CLGAMEMODESUBMENU:Populate(parent)
     end
 
     -- disable selecting giftee for unID'd bodies (or if cvar set)
-    local wrappedEnt = gwRef:GetStoredGift()
+    local wrappedEnt = utils.GetBottommostEnt(gwRef:GetStoredGift())
     local selectChildren = gifteeSelect:GetParent():GetChildren()
 
     if DISABLE_GIFTEE_SELECT:GetBool() then
         DisableGifteeSelect(selectChildren, "gift_opt_error_cvar")
 
-    elseif CORPSE.IsRealPlayerCorpse(wrappedEnt) and CORPSE.IsValidBody(wrappedEnt) and not CORPSE.GetFound(wrappedEnt) then
+    elseif IsValid(wrappedEnt) and CORPSE.IsRealPlayerCorpse(wrappedEnt)
+      and CORPSE.IsValidBody(wrappedEnt) and not CORPSE.GetFound(wrappedEnt) then
         DisableGifteeSelect(selectChildren, "gift_opt_giftee_form_unident")
     end
 

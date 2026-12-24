@@ -439,6 +439,14 @@ function GW_Utils.GetTopmostWrap(ent)
     return ent, wrapLevel
 end
 
+function GW_Utils.GetBottommostEnt(giftEnt)
+    if GW_Utils.IsGiftBox(giftEnt) and not giftEnt:GetIsRandomGift() then
+        return GW_Utils.GetBottommostEnt(giftEnt:GetStoredGift())
+    else
+        return giftEnt
+    end
+end
+
 function GW_Utils.IsPlayerWrapped(ply)
     local parent = ply:GetParent()
 
@@ -612,6 +620,8 @@ function GW_Utils.GetRHAttachmentID(ply)
 end
 
 function GW_Utils.IsGiftBox(ent)
+    if not IsValid(ent) then return false end
+
     local class = ent:GetClass()
     return class == PROP_CLASS_NAME or (class == SWEP_CLASS_NAME and ent:HasGift())
 end

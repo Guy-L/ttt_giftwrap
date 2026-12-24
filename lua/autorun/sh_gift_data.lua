@@ -4220,7 +4220,7 @@ local deployableSWEPs = {
                SENT_size = GiftSize.Small, SWEP_size = GiftSize.Small,
                sound = GiftSound.Whooshing, smell = GiftSmell.Salty, feel = GiftFeel.Alive},
 
-    smoke   = {name = "Smoke Grenade", desc = "a pocket fog machine",
+    smoke   = {name = "Smoke Grenade", desc = "a smoke grenade",
                SWEP_category = GiftCategory.FloorSWEP,
                SENT_id = "ttt_smokegrenade_proj", SWEP_id = "weapon_ttt_smokegrenade",
                SENT_adj = { grenade = true },
@@ -4274,7 +4274,7 @@ local deployableSWEPs = {
                SENT_size = GiftSize.Huge, SWEP_size = GiftSize.Large,
                sound = GiftSound.Whooshing, smell = GiftSmell.Gunpowder, feel = GiftFeel.Massive},
 
-    super_smoke = {name = "Super Smoke Grenade", desc = "a smog machine from London",
+    super_smoke = {name = "Super Smoke Grenade", desc = "a smog grenade",
                SENT_id = "ttt_supersmokegrenade_proj", SWEP_id = "weapon_ttt_supersmoke",
                SENT_adj = { grenade = true },
                SENT_random = true, SENT_rarity = 6, SENT_quality = -4,
