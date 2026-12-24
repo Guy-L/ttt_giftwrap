@@ -191,7 +191,7 @@ local rules = {
             basic_spawn       = { fn = PlaceGiftsUnderTree, desc = "Spawn a few presents under the Tree." },
             playercount_spawn = { fn = PlaceGiftsUnderTreeForAll, desc = "Spawn a present for every terrorist under the Tree.",
                 subrules = {
-                    all_same_special = { pDef = 0.35, fn = SetSharedSpecialGift, desc = "Force all spawned gifts to contain the same special contents." }
+                    all_same_special = { pDef = 0.2, fn = SetSharedSpecialGift, desc = "Force all spawned gifts to contain the same special contents." }
                 }
             },
         },
