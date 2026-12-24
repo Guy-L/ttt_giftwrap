@@ -3636,14 +3636,14 @@ local standardGuns = {
     silent_awp    = {cat = GiftCategory.WorldSWEP, name = "Silenced AWP",    id = "weapon_ttt_awp",             an=false, random=false,                       type = GunType.Rifle,   silenced = true},
     silent_m4a1   = {cat = GiftCategory.WorldSWEP, name = "Silenced M4A1",   id = "weapon_ttt_silm4a1",         an=false, random=false,                       type = GunType.Other,   silenced = true},
     silent_pistol = {cat = GiftCategory.WorldSWEP, name = "Silenced Pistol", id = "weapon_ttt_sipistol",        an=false, random=false,                       type = GunType.Pistol,  silenced = true},
-    silent_smg    = {cat = GiftCategory.FloorSWEP, name = "Silent Fox",      id = "weapon_ttt_tmp_s",           an=false, random=true, rarity=5, quality=3,   type = GunType.Other,   silenced = true, smell = GiftSmell.Fur},
+    silent_smg    = {cat = GiftCategory.FloorSWEP, name = "Silent Fox",      id = "weapon_ttt_tmp_s",           an=false, random=false, rarity=5, quality=3,  type = GunType.Other,   silenced = true, smell = GiftSmell.Fur},
     striker       = {cat = GiftCategory.WorldSWEP, name = "Striker-12",      id = "weapon_sp_striker",          an=false, random=true, rarity=5, quality=3,   type = GunType.Other},
     tec9          = {cat = GiftCategory.FloorSWEP, name = "TEC-9",           id = "weapon_ap_tec9",             an=false, random=true, rarity=1, quality=3,   type = GunType.Other,   feel = GiftFeel.Meta},
     thompson      = {cat = GiftCategory.FloorSWEP, name = "1928 Thompson",   id = "weapon_ttt_milk_tommygun",   an=false, random=true, rarity=1, quality=0,   type = GunType.Other,   smell = GiftSmell.Woody},
     tmp           = {cat = GiftCategory.FloorSWEP, name = "TMP",             id = "weapon_ttt_tmp",             an=false, random=true, rarity=1, quality=2,   type = GunType.Other,   feel = GiftFeel.Muffled},
     typhon        = {cat = GiftCategory.WorldSWEP, name = "'TYHPHON' AMR",   id = "weapon_ttt_typhon",          an=false, random=false,                       type = GunType.Rifle,   feel = GiftFeel.Powerful},
     us_dmr        = {cat = GiftCategory.FloorSWEP, name = "U.S DMR",         id = "weapon_ttt_m14",             an=false, random=true, rarity=1, quality=1,   type = GunType.Shotgun}, --shhh
-    ump_prototype = {cat = GiftCategory.WorldSWEP, name = "UMP Prototype",   id = "weapon_ttt_stungun",         an=false, random=true, rarity=8, quality=7, type = GunType.Other,     sound = GiftSound.Whirring, feel = GiftFeel.Electric},
+    ump_prototype = {cat = GiftCategory.WorldSWEP, name = "UMP Prototype",   id = "weapon_ttt_stungun",         an=false, random=true, rarity=8, quality=7,   type = GunType.Other,   sound = GiftSound.Whirring, feel = GiftFeel.Electric},
     usp           = {cat = GiftCategory.FloorSWEP, name = "USP",             id = "weapon_ttt_pistol",          an=false, random=true, rarity=1, quality=0,   type = GunType.Pistol},
     winchester    = {cat = GiftCategory.FloorSWEP, name = "Winchester 1873", id = "weapon_sp_winchester",       an=false, random=true, rarity=1, quality=1,   type = GunType.Shotgun, sound = GiftSound.Creaky, smell = GiftSmell.Dusty},
 }
