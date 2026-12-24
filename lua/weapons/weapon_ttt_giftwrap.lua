@@ -30,7 +30,7 @@ TIMEZONE_OFFSET_HOURS = utils.Cvar("ttt2_giftwrap_timezone_offset", "0", -24, 24
 
 local SIMPLE_MODE = utils.Cvar("ttt2_giftwrap_simple_mode", "0", 0, 1, "Disables gift options & corpse wrapping.")
 local DISABLE_GIFT_OPTIONS = utils.Cvar("ttt2_giftwrap_disable_gift_options", "0", 0, 1, "Disables gift options.")
-local DISABLE_CORPSE_WRAP = utils.Cvar("ttt2_giftwrap_disable_corpse_wrap", "0", 0, 1, "Disables corpse wrapping.")
+local DISABLE_CORPSE_WRAP  = utils.Cvar("ttt2_giftwrap_disable_corpse_wrap", "0", 0, 1, "Disables corpse wrapping.")
 
 local GW_REGMETASWEP = GW_REGMETASWEP or SWEP
 local GW_METASWEP    = SWEP
@@ -238,7 +238,7 @@ if SERVER then
 
         -- disabled check
         if ent:GetClass() == "prop_ragdoll" and (SIMPLE_MODE:GetBool() or DISABLE_CORPSE_WRAP:GetBool()) then
-            return "disabled"
+            return "Disabled by server setting."
         end
 
         -- validity check
@@ -662,7 +662,7 @@ function SWEP:SecondaryAttack()
     if not self:HasGift() or self:OwnedByWrapper() then -- gift options
         if CLIENT then
             if SIMPLE_MODE:GetBool() or DISABLE_GIFT_OPTIONS:GetBool() then
-                utils.NonSpamMessage(owner, "MenuAttempt", "disabled", true)
+                utils.NonSpamMessage(owner, "MenuAttempt", "Disabled by server setting.", true)
             else
                 OpenGiftOptions(self)
             end

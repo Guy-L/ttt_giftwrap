@@ -17,6 +17,8 @@ local color_yellow = Color(255, 255, 150)
 local queuedSpawnIcons = {}
 local lastRequestingImg = nil
 
+local DISABLE_BUY_RANDOM = utils.Cvar("ttt2_giftwrap_disable_buy_random", "0", 0, 1, "Disables the button to buy a random gift for 1 credit.")
+
 local function GenerateSpawnIcon(model)
     dbg.Log("Building spawn icon for "..model.."...")
 
@@ -517,7 +519,10 @@ function CLGAMEMODESUBMENU:Populate(parent)
         local noShop = GetGlobalString("ttt_" .. rd.abbr .. "_shop_fallback") == SHOP_DISABLED
         local noCreds = ply:GetCredits() <= 0
 
-        if noCreds then
+        if DISABLE_BUY_RANDOM:GetBool() then
+            randomBtn:SetEnabled(false)
+            randomBtn:SetTooltip(TL("gift_opt_error_cvar"))
+        elseif noCreds then
             randomBtn:SetEnabled(false)
             randomBtn:SetTooltip(TL("gift_opt_change_form_error_nocred"))
         end

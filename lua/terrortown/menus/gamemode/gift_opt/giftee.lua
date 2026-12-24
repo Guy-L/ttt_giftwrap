@@ -5,9 +5,19 @@ CLGAMEMODESUBMENU.priority = 98
 local utils = GW_Utils
 local dbg   = GW_DBG
 
+local DISABLE_GIFTEE_SELECT = utils.Cvar("ttt2_giftwrap_disable_giftee_select", "0", 0, 1, "Disables the control to select an intended giftee in the options menu.")
+
 function CLGAMEMODESUBMENU:ShouldShow()
     return utils.IsLivingPlayer(LocalPlayer())
 end
+
+function DisableGifteeSelect(opts, tooltip)
+    for _, el in ipairs(opts) do
+        el:SetEnabled(false)
+        el:SetTooltip(LANG.TryTranslation(tooltip))
+    end
+end
+
 
 function CLGAMEMODESUBMENU:Populate(parent)
     local gwRef = HELPSCRN._gwRef
@@ -93,15 +103,15 @@ function CLGAMEMODESUBMENU:Populate(parent)
         end
     end
 
-    -- disable selecting giftee for unID'd bodies
+    -- disable selecting giftee for unID'd bodies (or if cvar set)
     local wrappedEnt = gwRef:GetStoredGift()
-    if CORPSE.IsValidBody(wrappedEnt) and CORPSE.IsRealPlayerCorpse(wrappedEnt) and not CORPSE.GetFound(wrappedEnt) then
-        --gifteeSelect.SetEnabled(false)
-        --gifteeSelect.SetTooltip("!!!!!!!!")
-        for _, el in ipairs(gifteeSelect:GetParent():GetChildren()) do
-            el:SetEnabled(false)
-            el:SetTooltip(LANG.TryTranslation("gift_opt_giftee_form_unident"))
-        end
+    local selectChildren = gifteeSelect:GetParent():GetChildren()
+
+    if DISABLE_GIFTEE_SELECT:GetBool() then
+        DisableGifteeSelect(selectChildren, "gift_opt_error_cvar")
+
+    elseif CORPSE.IsRealPlayerCorpse(wrappedEnt) and CORPSE.IsValidBody(wrappedEnt) and not CORPSE.GetFound(wrappedEnt) then
+        DisableGifteeSelect(selectChildren, "gift_opt_giftee_form_unident")
     end
 
 

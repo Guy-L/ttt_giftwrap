@@ -58,6 +58,7 @@ L["label_giftwrap_debug"] = "Enable debug mode (not recommended)"
 -- Gift Options Menu
 L["gift_opt_title"] = "Gift Options"
 L["gift_opt_error"] = "Error (invalid gift ref)"
+L["gift_opt_error_cvar"] = "Disabled by server setting."
 
 L["gift_opt_appearance_title"] = "Appearance"
 L["gift_opt_color_form"] = "Gift Colors"
