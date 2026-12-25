@@ -90,7 +90,7 @@ local function PlaceGiftsAroundTree(tree, cnt)
         local angle = math.rad(((i + overPrevious) / cnt) * 360)
         local placePos = GetAroundTreePos(treePos, angle)
 
-        local newGift = SpawnRandomGift(placePos + Vector(0, 0, overPrevious and 150 or 75), angle)
+        local newGift = SpawnRandomGift(placePos + Vector(0, 0, overPrevious and 35 or 15), angle)
         table.insert(newGifts, newGift)
     end
 
