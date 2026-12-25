@@ -131,7 +131,7 @@ end
 
 
 local whitelist = { "goober", "cirno_fumo", "bouncy_ball", "explosive_barrel", "fan", "fortnite", "giftwrap", "giftwrap_item", "glue_trap", "glue_trap_item", "groovitron", "jarate", "jarate_item", "poison_station_v2", "pog", "teleport_grenade", "skeleton", "prisoner_pod", "airboat_seat", "jeep_seat", "cigarette", "extinguisher", "teleporter", "amaterasu", "glider" }
-local blacklist = { "car_wreck", "computer", "super_smoke", "airboat", "buggy", "bb_launcher", "freeze_gun", "minifier", "p90", "railgun", "rocket_jumper", "ump_prototype", "radar" }
+local blacklist = { "car_wreck", "computer", "super_smoke", "airboat", "buggy", "freeze_gun", "minifier", "p90", "railgun", "rocket_jumper", "ump_prototype", "radar" }
 
 local whitelistDict = {}
 for _, s in ipairs(whitelist) do
