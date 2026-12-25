@@ -10,7 +10,6 @@ local GIFT_NAME = "Gift"
 local HOOK_SPEC_ADD_AMMOTYPE = "TTT_GiftWrap_AddAmmoTypeInit"
 local HOOK_SPEC_GIFT_INDIC   = "TTT_GiftWrapCL_DrawSpectatorGiftHUD"
 local GIFTWRAP_PICKUP_MSG    = "TTT_GiftWrap_PickUpMsg"
-local GIFTWRAP_HL_CHAT_MSG   = "TTT_GiftWrap_HighlightChatMsg"
 local GIFTWRAP_GIFT_DATA_MSG = "TTT_GiftWrap_SendWrapperDataMsg"
 local CLIENT_FLOURISH_MSG    = "TTT_GiftWrapSV_WrappedPlayerFlourishMsg"
 local HOOK_GIFTWRAP_PICKUP   = "TTT_GiftWrap_PickUp"
@@ -21,6 +20,7 @@ local HOOK_ROUND_END         = "TTT_GiftWrapSV_RemoveGiftEntCallOnRemoves"
 local HOOK_RELOAD_SOUNDS     = "TTT_GiftWrap_ReloadSounds"
 local HOOK_RESET_VM_COLORS   = "TTT_GiftWrap_ResetVMColors"
 local GIFTWRAP_REMOVE        = "TTT_GiftWrap_XMasBeaconRemove"
+GIFTWRAP_HL_CHAT_MSG         = "TTT_GiftWrap_HighlightChatMsg"
 WRAPPED_GIFT_REMOVE          = "TTT_GiftWrap_WrappedGiftRemove"
 TP_GIFT_MSG                  = "TTT_GiftWrapSV_TeleportGift"
 WRAP_CONSTRAINT_QUERY_MSG    = "TTT_GiftWrapCL_WrapConstraintQueryMsg"
@@ -79,6 +79,7 @@ if SERVER then
     hook.Add("TTTBeginRound", HOOK_ROUND_RESET, function()
         for _, ply in ipairs(player.GetAll()) do
             ply:SetNWBool("GotFirstTimeSample", false)
+            ply:SetNWFloat("NextRandGiftOpen", 0)
             ply:StopParticles()
         end
 
@@ -1074,6 +1075,14 @@ if SERVER then
         effectData:SetScale(0.01)
         effectData:SetRadius(50)
         util.Effect("Sparks", effectData)
+
+        -- Natural random gifts
+        if utils.GiftRandomAndNotForPly(gifteePly, giftObj) then
+            local delay = math.random(10, 18)
+
+            dbg.Log(gifteePly:Nick().." can open a random world gift again in "..delay.."s")
+            gifteePly:SetNWFloat("NextRandGiftOpen", CurTime() + delay)
+        end
     end
 
     -- for use on either type of gift

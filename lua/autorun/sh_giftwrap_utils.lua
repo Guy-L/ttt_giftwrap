@@ -389,6 +389,21 @@ function GW_Utils.NonSpamMessage(ply, id, msg, acceptClient)
     end
 end
 
+function GW_Utils.NonSpamFancyMessage(ply, id, msgPre, msgAccent, msgPost, acceptClient)
+    if CLIENT and not acceptClient then return end
+    local curTime = CurTime()
+
+    if not ply["Last"..id] or curTime > ply["Last"..id] + 1 then
+        net.Start(GIFTWRAP_HL_CHAT_MSG)
+        net.WriteString(tostring(msgPre))
+        net.WriteString(tostring(msgAccent))
+        net.WriteString(tostring(msgPost))
+        net.Send(ply)
+
+        ply["Last"..id] = curTime
+    end
+end
+
 function GW_Utils.TL(label) --shorthand
     return LANG.TryTranslation(label)
 end
@@ -463,6 +478,10 @@ function GW_Utils.GetLivingPlayerPool() -- filters out spectators (including sou
     end
 
     return livingPlayers
+end
+
+function GW_Utils.GiftRandomAndNotForPly(ply, gift)
+    return gift:GetIsRandomGift() and gift:GetWrapperSID() == "WORLD" and gift:GetGiftee() ~= ply
 end
 
 

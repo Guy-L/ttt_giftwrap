@@ -144,12 +144,17 @@ function ENT:OnTakeDamage(dmgInfo)
         if utils.IsLivingPlayer(attacker) and inflictor
           and (inflictor:GetClass() == "weapon_zm_improvised" or inflictor:GetClass() == "weapon_ttt_inf_fists") then
             local giftee = self:GetGiftee()
+            local nextRandGiftOpenDelay = attacker:GetNWFloat("NextRandGiftOpen", 0) - CurTime()
 
             if attacker:SteamID64() == self:GetWrapperSID() then
                 utils.NonSpamMessage(attacker, "OpenAttempt", "You can't open your own gift.")
 
             elseif IsValid(giftee) and giftee != attacker and not utils.ConfirmedDead(attacker, giftee) then
                 notifyHasGiftee(attacker, giftee)
+
+            elseif utils.GiftRandomAndNotForPly(attacker, self) and nextRandGiftOpenDelay > 0 then
+                utils.NonSpamFancyMessage(attacker, "RGODMsg",
+                  "You can open another random gift in ", math.Round(nextRandGiftOpenDelay), "s.")
 
             else
                 -- TODO: Proper gibbing?
@@ -509,6 +514,18 @@ if SERVER then
             return
         end
 
+        -- natural random gifts open delay check
+        if utils.GiftRandomAndNotForPly(activator, self) then
+            local nextRandGiftOpenDelay = activator:GetNWFloat("NextRandGiftOpen", 0) - CurTime()
+
+            if nextRandGiftOpenDelay > 0 then
+                utils.NonSpamFancyMessage(activator, "RGODMsg",
+                  "You can pick up another random gift in ", math.Round(nextRandGiftOpenDelay), "s.")
+
+                return
+            end
+        end
+
         if ownedGiftwrap then
             if ownedGiftwrap:HasGift() then
                 utils.NonSpamMessage(activator, "GiftPickupAttempt", "You already have a gift!")
@@ -775,12 +792,17 @@ elseif CLIENT then
                 local knownDeadGiftee = utils.ConfirmedDead(client, giftee)
                 local isWrapper  = client:SteamID64() == ent:GetWrapperSID()
 
+                local nextRandGiftOpenDelay = 0 -- natural random gifts anti-spam
+                if clientAlive and utils.GiftRandomAndNotForPly(client, ent) then
+                    nextRandGiftOpenDelay = client:GetNWFloat("NextRandGiftOpen", 0) - CurTime()
+                end
+
                 tData:EnableText()
                 tData:EnableOutline()
                 tData:SetOutlineColor(UnpackColor(ent:GetGiftRibbonColor()))
                 tData:SetTitle(not isGiftee and ("Gift for "..giftee:Nick()) or "Gift")
 
-                if isGiftee or isWrapper or knownDeadGiftee or not clientAlive then
+                if nextRandGiftOpenDelay <= 0 and (isGiftee or isWrapper or knownDeadGiftee or not clientAlive) then
                     tData:SetKeyBinding("+use")
                     tData:SetSubtitle(LANG.GetParamTranslation(clientAlive and "target_pickup" or "gift_instruction_spec", {
                         usekey = Key("+use", "USE")
@@ -807,8 +829,14 @@ elseif CLIENT then
                         end
 
                     elseif clientAlive then
-                        tData:AddDescriptionLine("Can also open with melee attack.")
-                        tData:AddDescriptionLine(normalDescriptionLines[ent:GetDescriptionLine()])
+                        if nextRandGiftOpenDelay > 0 then
+                            tData:AddDescriptionLine("You can open or pick up")
+                            tData:AddDescriptionLine("this gift in "..math.Round(nextRandGiftOpenDelay).."s.")
+
+                        else
+                            tData:AddDescriptionLine("Can also open with melee attack.")
+                            tData:AddDescriptionLine(normalDescriptionLines[ent:GetDescriptionLine()])
+                        end
                     end
                 end
             end
